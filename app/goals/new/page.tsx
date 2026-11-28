@@ -31,17 +31,33 @@ export default function NewYouTubeSongPage() {
   const [error, setError] = useState<string | null>(null);
 
   // Step 1 -> 2: split pasted lyrics on blank lines into stanzas
-  const handleLyricsSplit = useCallback(() => {
+  const handleLyricsSplit = useCallback(async () => {
     const parts = lyrics.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
+
+    // Ask YouTube for the title and length. If either is missing, fall back to 30s clips.
+    let info: { title: string | null; lengthSeconds: number | null } = { title: null, lengthSeconds: null };
+    try {
+      const res = await fetch(`/api/youtube-info?url=${encodeURIComponent(link)}`);
+      if (res.ok) info = await res.json();
+    } catch { /* keep defaults */ }
+
+    if (info.title && !title.trim()) setTitle(info.title);
+
+    const fmt = (sec: number) => {
+      const s = Math.max(0, Math.round(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    };
+    const slice = info.lengthSeconds && parts.length ? info.lengthSeconds / parts.length : 30;
+
     setStanzas(parts.map((text, i) => ({
       title: `Stanza ${i + 1}`,
       text,
       description: text,
-      start: "00:00",
-      end: "00:30",
+      start: fmt(i * slice),
+      end: fmt((i + 1) * slice),
     })));
     setStep(2);
-  }, [lyrics]);
+  }, [lyrics, link, title]);
 
   const changeStanza = (idx: number, field: "title" | "text" | "start" | "end", value: string) =>
     setStanzas(prev => prev.map((s, i) => (i === idx ? { ...s, [field]: value } : s)));
