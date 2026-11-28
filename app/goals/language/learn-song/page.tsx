@@ -109,8 +109,8 @@ export default function LearnSongPage() {
 
   return (
     <main className="container mx-auto max-w-2xl p-6">
-      <Link href="/goals/language" className="text-blue-600 hover:underline mb-4 inline-block">
-        <ArrowLeft size={16} className="inline mr-1" /> Back to Language Goals
+      <Link href="/" className="text-blue-600 hover:underline mb-4 inline-block">
+        <ArrowLeft size={16} className="inline mr-1" /> Back to Songs
       </Link>
       <h1 className="text-3xl font-bold mb-6 flex items-center gap-2">
         <Music size={32} className="text-yellow-500" /> Learn a Song
