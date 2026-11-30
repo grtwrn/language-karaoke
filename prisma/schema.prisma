@@ -20,7 +20,7 @@ model User {
   recordings     Recording[]
 }
 
-// A song the user is learning. Each stanza is a Subtask.
+// A song the user is learning. Each line (or hand-made stanza) is a Subtask.
 model Goal {
   id          String    @id @default(uuid())
   userId      String
@@ -29,6 +29,15 @@ model Goal {
   description String?
   icon        String?
   color       String?
+  // Songs added from a YouTube link are filled in by a background job.
+  status        GoalStatus @default(READY)
+  statusMessage String?
+  // Where the stanzas came from: "lrclib" (lyrics database) or "whisper" (audio transcription).
+  lyricsSource  String?
+  // The database entry the lyrics were taken from, e.g. "Song – Artist", for the user to check.
+  lyricsMatch   String?
+  // Video length in seconds, reported by the YouTube player in the user's browser.
+  durationSeconds Float?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -98,4 +107,10 @@ model VerificationToken {
 enum GoalType {
   SONG
   SONG_YOUTUBE
+}
+
+enum GoalStatus {
+  PROCESSING
+  READY
+  FAILED
 }

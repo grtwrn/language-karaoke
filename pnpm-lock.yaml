@@ -47,6 +47,9 @@ dependencies:
   cmdk:
     specifier: ^1.1.1
     version: 1.1.1(@types/react-dom@19.1.5)(@types/react@19.1.6)(react-dom@19.1.0)(react@19.1.0)
+  es-hangul:
+    specifier: ^2.4.0
+    version: 2.4.0
   framer-motion:
     specifier: ^12.15.0
     version: 12.15.0(react-dom@19.1.0)(react@19.1.0)
@@ -59,6 +62,12 @@ dependencies:
   next-auth:
     specifier: ^4.24.11
     version: 4.24.11(next@15.3.3)(react-dom@19.1.0)(react@19.1.0)
+  opencc-js:
+    specifier: ^1.4.2
+    version: 1.4.2
+  pinyin-pro:
+    specifier: ^3.29.5
+    version: 3.29.5
   react:
     specifier: ^19.0.0
     version: 19.1.0
@@ -86,6 +95,9 @@ dependencies:
   superjson:
     specifier: ^2.2.2
     version: 2.2.2
+  wanakana:
+    specifier: ^5.3.1
+    version: 5.3.1
   zod:
     specifier: ^3.25.40
     version: 3.25.42
@@ -2678,6 +2690,10 @@ packages:
     engines: {node: '>= 0.4'}
     dev: true
 
+  /es-hangul@2.4.0:
+    resolution: {integrity: sha512-9ouVct+rsUw7d5+JeyEV+Lf4PAytSK4cWnLGHM4FJDyG9BS5d3iSPnEmH/rVgmSyxyps5cWZ+NeDAlJyq8eKaw==}
+    dev: false
+
   /es-iterator-helpers@1.2.1:
     resolution: {integrity: sha512-uDn+FE1yrDzyC0pCo961B2IHbdM8y/ACZsKD4dG6WqrjV53BADjwa7D+1aom2rsNVfLyDgU/eigvlJGJ08OQ4w==}
     engines: {node: '>= 0.4'}
@@ -4166,6 +4182,10 @@ packages:
       wrappy: 1.0.2
     dev: false
 
+  /opencc-js@1.4.2:
+    resolution: {integrity: sha512-EdcspgdROiCCZDM+jZR6Pa670xW+EW2QhctPBQ8gRjg6lrx4IHEl+2s+kt5izk/TkxVRgdWuFgaGkaEdIUfdaw==}
+    dev: false
+
   /openid-client@5.7.1:
     resolution: {integrity: sha512-jDBPgSVfTnkIh71Hg9pRvtJc6wTwqjRkN88+gCFtYWrlP4Yx2Dsrow8uPi3qLr/aeymPF3o2+dS+wOpglK04ew==}
     dependencies:
@@ -4266,6 +4286,10 @@ packages:
     resolution: {integrity: sha512-udgsAY+fTnvv7kI7aaxbqwWNb0AHiB0qBO89PZKPkoTmGOgdbrHDKD+0B2X4uTfJ/FT1R09r9gTsjUjNJotuog==}
     engines: {node: '>=0.10.0'}
     dev: true
+
+  /pinyin-pro@3.29.5:
+    resolution: {integrity: sha512-Fk5YoRmtdHqJWqAuzYVG/NzvzeCbaG+ZEwbY6Nbps3QAIrvQQEtcm49frcyCM8i2b5najnzPDtYqrHRYTTiuwQ==}
+    dev: false
 
   /pirates@4.0.7:
     resolution: {integrity: sha512-TfySrs/5nm8fQJDcBDuUng3VOUKsd7S+zqvbOTiGXHfxX4wK31ard+hoNuvkicM/2YFzlpDgABOevKSsB4G/FA==}
@@ -5419,6 +5443,11 @@ packages:
       d3-shape: 3.2.0
       d3-time: 3.1.0
       d3-timer: 3.0.1
+    dev: false
+
+  /wanakana@5.3.1:
+    resolution: {integrity: sha512-OSDqupzTlzl2LGyqTdhcXcl6ezMiFhcUwLBP8YKaBIbMYW1wAwDvupw2T9G9oVaKT9RmaSpyTXjxddFPUcFFIw==}
+    engines: {node: '>=12'}
     dev: false
 
   /webidl-conversions@3.0.1:

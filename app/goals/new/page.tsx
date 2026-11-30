@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { trpc } from "@/trpc/client";
 import Link from "next/link";
@@ -9,6 +9,8 @@ import YtSongStanzasStep from "./YtSongStanzasStep";
 import YtSongReviewStep from "./YtSongReviewStep";
 import { Stanza } from "./types";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import { extractVideoId } from "@/lib/youtube";
+import { measureVideoLength } from "@/lib/videoLength";
 
 type YtStanza = Stanza & { start: string; end: string };
 
@@ -30,16 +32,25 @@ export default function NewYouTubeSongPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Arriving from a song that could not be prepared automatically: keep its link.
+  useEffect(() => {
+    const prefilled = new URLSearchParams(window.location.search).get("link");
+    if (prefilled) setLink(prefilled);
+  }, []);
+
   // Step 1 -> 2: split pasted lyrics on blank lines into stanzas
   const handleLyricsSplit = useCallback(async () => {
     const parts = lyrics.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
 
-    // Ask YouTube for the title and length. If either is missing, fall back to 30s clips.
+    // Ask YouTube for the title and length. If the length cannot be found, fall back to 30s clips.
     let info: { title: string | null; lengthSeconds: number | null } = { title: null, lengthSeconds: null };
     try {
       const res = await fetch(`/api/youtube-info?url=${encodeURIComponent(link)}`);
       if (res.ok) info = await res.json();
     } catch { /* keep defaults */ }
+    // The server often cannot read the length; the player in this browser can.
+    const videoId = extractVideoId(link);
+    if (!info.lengthSeconds && videoId) info.lengthSeconds = await measureVideoLength(videoId);
 
     if (info.title && !title.trim()) setTitle(info.title);
 

@@ -4,7 +4,9 @@ import { useState, useEffect } from "react";
 import { trpc } from "@/trpc/client";
 import { Plus, Trash2, Edit2, Check, X, GripVertical } from "lucide-react";
 import { toast } from "sonner";
-import { YouTubeSnippetPlayer } from "@/components/YouTubeSnippetPlayer";
+import { ClipControls } from "@/components/SongPlayer";
+import { LyricText, useReadingsToggle } from "@/components/LyricText";
+import type { Segment } from "@/lib/lyrics/readings";
 import { AudioRecorder } from "@/components/AudioRecorder";
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 
@@ -20,9 +22,13 @@ interface SubtaskManagerProps {
   goalId: string;
   subtasks: Subtask[];
   youtubeDescription?: string;
+  /** Pronunciation guide per stanza id, when the lyrics are in a script that needs one. */
+  readings?: Record<string, Segment[][]> | null;
+  /** What one item is called in the heading. */
+  heading?: string;
 }
 
-export function SubtaskManager({ goalId, subtasks, youtubeDescription }: SubtaskManagerProps) {
+export function SubtaskManager({ goalId, subtasks, youtubeDescription, readings, heading = "Tasks" }: SubtaskManagerProps) {
   const utils = trpc.useUtils();
   const [isAddingTask, setIsAddingTask] = useState(false);
   const [newTaskTitle, setNewTaskTitle] = useState("");
@@ -38,6 +44,8 @@ export function SubtaskManager({ goalId, subtasks, youtubeDescription }: Subtask
   const [isEditingYtStanza, setIsEditingYtStanza] = useState(false);
 
   const [localSubtasks, setLocalSubtasks] = useState(subtasks);
+
+  const [showReadings, toggleReadings] = useReadingsToggle();
 
   // Update localSubtasks if subtasks prop changes
   useEffect(() => {
@@ -179,23 +187,6 @@ export function SubtaskManager({ goalId, subtasks, youtubeDescription }: Subtask
   const primaryButtonClass = `${buttonClass} bg-blue-600 text-white hover:bg-blue-700`;
   const secondaryButtonClass = `${buttonClass} bg-gray-200 text-gray-800 hover:bg-gray-300`;
 
-  // Helper to extract YouTube videoId from description
-  let videoId: string | null = null;
-  if (youtubeDescription) {
-    const ytMatch = youtubeDescription.match(/YouTube:\s*(https?:\/\/[^\s]+)/);
-    const ytUrl = ytMatch ? ytMatch[1] : null;
-    if (ytUrl) {
-      try {
-        const urlObj = new URL(ytUrl);
-        if (urlObj.hostname === "youtu.be") {
-          videoId = urlObj.pathname.slice(1);
-        } else if (urlObj.hostname.includes("youtube.com")) {
-          videoId = urlObj.searchParams.get("v");
-        }
-      } catch {}
-    }
-  }
-
   // Drag and drop handler
   const onDragEnd = (result: DropResult) => {
     if (!result.destination) return;
@@ -213,9 +204,21 @@ export function SubtaskManager({ goalId, subtasks, youtubeDescription }: Subtask
   return (
     <div className="bg-white shadow-md rounded-lg p-6">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold text-gray-800">Tasks</h2>
-        <div className="text-sm text-gray-600">
-          {completedCount}/{totalCount} completed ({completionPercentage}%)
+        <h2 className="text-lg font-semibold text-gray-800">{heading}</h2>
+        <div className="flex items-center gap-3 text-sm text-gray-600">
+          {readings && (
+            <button
+              type="button"
+              onClick={toggleReadings}
+              aria-pressed={showReadings}
+              className="px-2 py-1 rounded border hover:bg-gray-50"
+            >
+              {showReadings ? "Hide pronunciation" : "Show pronunciation"}
+            </button>
+          )}
+          <span>
+            {completedCount}/{totalCount} completed ({completionPercentage}%)
+          </span>
         </div>
       </div>
 
@@ -298,8 +301,8 @@ export function SubtaskManager({ goalId, subtasks, youtubeDescription }: Subtask
                                   <textarea
                                     value={editYtText}
                                     onChange={(e) => setEditYtText(e.target.value)}
-                                    className="w-full px-2 py-1 border rounded text-sm resize-none"
-                                    rows={3}
+                                    className="w-full px-2 py-1 border rounded text-xl resize-none"
+                                    rows={4}
                                     placeholder="Lyrics"
                                   />
                                   <div className="flex gap-2">
@@ -352,30 +355,20 @@ export function SubtaskManager({ goalId, subtasks, youtubeDescription }: Subtask
                                 {subtask.title}
                               </h3>
                               {isYtStanza ? (
-                                <div className="space-y-2 mt-2">
-                                  <div>
-                                    <p className="text-xs font-medium text-gray-500 mb-1">Lyrics:</p>
-                                    <p className={`text-sm whitespace-pre-wrap ${subtask.completed ? "line-through text-gray-400" : "text-gray-600"}`}>
-                                      {stanza.text}
-                                    </p>
-                                  </div>
+                                <div className="mt-3">
+                                  <LyricText text={stanza.text ?? ""} lines={showReadings ? readings?.[subtask.id] : null} done={subtask.completed} />
                                 </div>
                               ) : (
                                 stanza.text && (
-                                  <p className={`text-sm mt-1 whitespace-pre-wrap ${subtask.completed ? "line-through text-gray-400" : "text-gray-600"}`}>
-                                    {stanza.text}
-                                  </p>
+                                  <div className="mt-3">
+                                    <LyricText text={stanza.text} lines={showReadings ? readings?.[subtask.id] : null} done={subtask.completed} />
+                                  </div>
                                 )
                               )}
-                              {/* Show YouTube snippet player if this is a YT stanza */}
-                              {isYtStanza && videoId && stanza.start && stanza.end && (
-                                <div className="mt-2">
-                                  <YouTubeSnippetPlayer
-                                    videoId={videoId}
-                                    start={parseTime(stanza.start)}
-                                    end={parseTime(stanza.end)}
-                                  />
-                                  {/* Use demo-user for demo mode */}
+                              {/* The clip plays in the song's video at the top of the page. */}
+                              {isYtStanza && stanza.start && stanza.end && (
+                                <div className="mt-4 space-y-2">
+                                  <ClipControls id={subtask.id} start={parseTime(stanza.start)} end={parseTime(stanza.end)} />
                                   <AudioRecorder subtaskId={subtask.id} />
                                 </div>
                               )}

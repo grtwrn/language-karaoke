@@ -10,7 +10,8 @@
     "lint": "next lint",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev --name init --create-only",
-    "prisma:seed": "pnpm prisma db seed"
+    "prisma:seed": "pnpm prisma db seed",
+    "test": "tsx --test lib/*.test.ts lib/lyrics/*.test.ts"
   },
   "dependencies": {
     "@headlessui/react": "^2.2.4",
@@ -27,10 +28,13 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
+    "es-hangul": "^2.4.0",
     "framer-motion": "^12.15.0",
     "lucide-react": "^0.511.0",
     "next": "15.3.3",
     "next-auth": "^4.24.11",
+    "opencc-js": "^1.4.2",
+    "pinyin-pro": "^3.29.5",
     "react": "^19.0.0",
     "react-chartjs-2": "^5.3.0",
     "react-confetti": "^6.4.0",
@@ -40,6 +44,7 @@
     "recharts": "^2.15.3",
     "sonner": "^2.0.3",
     "superjson": "^2.2.2",
+    "wanakana": "^5.3.1",
     "zod": "^3.25.40",
     "zustand": "^5.0.5"
   },

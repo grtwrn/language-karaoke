@@ -25,6 +25,7 @@ function LoginContent() {
     });
     if (res?.ok) {
       router.push("/");
+      router.refresh(); // the header is rendered on the server and must see the new session
     }
   };
 

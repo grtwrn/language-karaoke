@@ -2,13 +2,14 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 const PUBLIC_PATHS = ["/login", "/register", "/api", "/_next", "/favicon.ico", "/icon.svg", "/public"];
+// Pages anyone may open: the home page shows the example song to visitors who are not signed in.
+const PUBLIC_PAGES = ["/", "/example"];
 
 export function middleware(request: NextRequest) {
-console.log("Middleware hit. Request headers:", Object.fromEntries(request.headers));
   const { pathname } = request.nextUrl;
 
   // Allow public paths
-  if (PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
+  if (PUBLIC_PAGES.includes(pathname) || PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
     return NextResponse.next();
   }
 
