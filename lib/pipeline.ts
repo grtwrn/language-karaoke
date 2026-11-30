@@ -1,5 +1,5 @@
 // Turns a YouTube link into a practice-ready song: finds the lyrics with
-// timings, gives every line its own clip, and saves them on the goal.
+// timings, cuts them into clips (one per line, or per stanza), and saves them on the goal.
 //
 // Lyrics come from the first source that works:
 //   1. LRCLIB synced lyrics whose length matches the video (exact text and timings, instant).
@@ -105,10 +105,10 @@ async function processSong(goalId: string, mode: ProcessMode): Promise<void> {
     lines = lines.map((line, i) => ({ ...line, text: texts[i] }));
   }
 
-  const clips = buildClips(lines, durationSeconds);
+  const clips = buildClips(lines, durationSeconds, goal.splitBy === "stanza" ? "stanza" : "line");
   if (clips.length === 0) throw new Error("No lyrics could be found in this video.");
 
-  // Replacing the lines removes their recordings, so remove the audio files too.
+  // Replacing the clips removes their recordings, so remove the audio files too.
   const oldRecordings = await prisma.recording.findMany({ where: { subtask: { goalId } }, select: { url: true } });
 
   await prisma.$transaction([

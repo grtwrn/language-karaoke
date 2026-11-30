@@ -215,3 +215,44 @@ test("spreadLines spaces untimed lines evenly and skips blank ones", () => {
   assert.deepEqual(clips.map((c) => c.start), [4.6, 27.6, 50.6, 73.6]);
   assert.ok(clips.every((c) => c.end > c.start && c.end <= 100));
 });
+
+test("buildClips groups lines into stanzas on request, breaking at long gaps and pause markers", () => {
+  // Seven lines 5s apart, a 14s instrumental gap, then two more, a marker, and a last line.
+  const lines = [
+    ...Array.from({ length: 7 }, (_, i) => ({ start: 10 + i * 5, text: `a${i + 1}` })),
+    { start: 54, text: "b1" },
+    { start: 59, text: "b2" },
+    { start: 64, text: "" },
+    { start: 70, text: "c1" },
+  ];
+  const stanzas = buildClips(lines, 80, "stanza");
+  assert.deepEqual(
+    stanzas.map((s) => s.text.split("\n")),
+    [["a1", "a2", "a3", "a4"], ["a5", "a6", "a7"], ["b1", "b2"], ["c1"]],
+  );
+  assert.deepEqual(stanzas.map((s) => s.title), ["Stanza 1", "Stanza 2", "Stanza 3", "Stanza 4"]);
+  assert.equal(stanzas[0].start, 9.6);
+  assert.equal(stanzas[0].end, 30);
+  assert.equal(stanzas[1].end, 50); // capped at 10s after the last line, not the 14s gap
+  assert.equal(stanzas[2].end, 64); // the pause marker ends the line
+  assert.equal(stanzas[3].end, 78);
+  // Lines are the default.
+  assert.equal(buildClips(lines, 80).length, 10);
+});
+
+test("stanzas: a slow song stays together, and a long line is not mistaken for a break", () => {
+  const slow = Array.from({ length: 8 }, (_, i) => ({ start: i * 10, text: `line ${i}` }));
+  assert.equal(buildClips(slow, 90, "stanza").length, 2);
+
+  // The first line starts 12s before the second in both cases; only its length differs.
+  const rest = Array.from({ length: 7 }, (_, i) => ({ start: 20 + i * 5, text: "eight ch" }));
+  const sizes = (first: string) => buildClips([{ start: 8, text: first }, ...rest], 80, "stanza").map((s) => s.text.split("\n").length);
+  assert.deepEqual(sizes("a line of twice the usual length"), [4, 4]);
+  assert.deepEqual(sizes("eight ch"), [1, 4, 3]);
+});
+
+test("stanzas: untimed lyrics break where the lyrics have a blank line", () => {
+  const stanzas = buildClips(spreadLines(["one", "two", "", "three", "four", "five"], 100), 100, "stanza");
+  assert.deepEqual(stanzas.map((s) => s.text.split("\n")), [["one", "two"], ["three", "four", "five"]]);
+});
+

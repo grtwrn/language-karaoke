@@ -18,15 +18,21 @@ const SOURCE_NOTES: Record<string, string> = {
   whisper: "Lyrics were transcribed from the audio by speech recognition. Expect some wrong words: edit a line to fix them.",
 };
 
-/** Where a rebuild takes the lyrics from: the lyrics database first, or the audio only. */
-type RebuildMode = "auto" | "transcribe";
+type SplitBy = "line" | "stanza";
+/** A rebuild of the song's clips that is waiting for a second click. */
+interface Rebuild {
+  /** Where the lyrics come from: the lyrics database first, or the audio only. */
+  mode: "auto" | "transcribe";
+  /** Cut the song differently; left out, the song keeps its current choice. */
+  splitBy?: SplitBy;
+}
 
 export default function SongDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const utils = trpc.useUtils();
   // Which destructive action is waiting for a second click, if any.
-  const [pending, setPending] = useState<RebuildMode | "delete" | null>(null);
+  const [pending, setPending] = useState<Rebuild | "delete" | null>(null);
   const [measuring, setMeasuring] = useState(false);
 
   const { data: goal, isLoading, error } = trpc.goal.get.useQuery(id, {
@@ -59,16 +65,19 @@ export default function SongDetailPage() {
   const busy = measuring || reprocess.isPending || remove.isPending;
   // Songs built from a link can be rebuilt; ones set up by hand have nothing to rebuild from.
   const rebuildable = isYouTube && Boolean(goal.lyricsSource);
+  const splitBy: SplitBy = goal.splitBy === "stanza" ? "stanza" : "line";
+  // Cutting the song differently keeps to the audio transcript if that is where the lyrics came from.
+  const sameSource: Rebuild["mode"] = goal.lyricsSource === "whisper" && capabilities?.transcription ? "transcribe" : "auto";
 
   // Songs added before the length was recorded get it measured on the first rebuild.
-  const rebuild = async (mode: RebuildMode) => {
+  const rebuild = async ({ mode, splitBy }: Rebuild) => {
     let durationSeconds: number | null = null;
     if (videoId && goal.durationSeconds == null) {
       setMeasuring(true);
       durationSeconds = await measureVideoLength(videoId);
       setMeasuring(false);
     }
-    reprocess.mutate({ id: goal.id, mode, durationSeconds });
+    reprocess.mutate({ id: goal.id, mode, durationSeconds, splitBy });
   };
 
   const smallButton = "inline-flex items-center gap-1 px-3 py-1.5 text-sm rounded-lg border hover:bg-gray-50 disabled:opacity-50";
@@ -108,11 +117,11 @@ export default function SongDetailPage() {
               <p className="text-sm text-red-800">{goal.statusMessage}</p>
             </div>
             <div className="flex flex-wrap gap-2 items-center">
-              <button className={smallButton} disabled={busy} onClick={() => void rebuild("auto")}>
+              <button className={smallButton} disabled={busy} onClick={() => void rebuild({ mode: "auto" })}>
                 <RefreshCw size={14} /> Try again
               </button>
               {capabilities?.transcription && (
-                <button className={smallButton} disabled={busy} onClick={() => void rebuild("transcribe")}>
+                <button className={smallButton} disabled={busy} onClick={() => void rebuild({ mode: "transcribe" })}>
                   Transcribe the audio
                 </button>
               )}
@@ -127,12 +136,48 @@ export default function SongDetailPage() {
 
         {goal.status === "READY" && (
           <>
+            {rebuildable && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-semibold">Practice one</span>
+                  <div className="inline-flex rounded-lg border overflow-hidden" role="group" aria-label="Clip size">
+                    {(["line", "stanza"] as const).map((choice) => (
+                      <button
+                        key={choice}
+                        type="button"
+                        aria-pressed={splitBy === choice}
+                        disabled={busy}
+                        className={`px-4 py-2 text-sm font-semibold ${
+                          splitBy === choice ? "bg-blue-600 text-white" : "bg-white text-gray-700 hover:bg-gray-50"
+                        }`}
+                        onClick={() => setPending(splitBy === choice ? null : { mode: sameSource, splitBy: choice })}
+                      >
+                        {choice === "line" ? "Line" : "Stanza"}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="font-semibold">at a time</span>
+                </div>
+                {pending && pending !== "delete" && pending.splitBy && (
+                  <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 flex flex-wrap items-center gap-2 text-sm" role="alert">
+                    <span>
+                      Splitting by {pending.splitBy} replaces every {splitBy} below and deletes its recording.
+                    </span>
+                    <button className={dangerButton} disabled={busy} onClick={() => void rebuild(pending)}>
+                      Split by {pending.splitBy}
+                    </button>
+                    <button className={smallButton} onClick={() => setPending(null)}>Cancel</button>
+                  </div>
+                )}
+              </div>
+            )}
+
             <SubtaskManager
               goalId={goal.id}
               subtasks={goal.subtasks.map((s) => ({ ...s, description: s.description ?? undefined }))}
               youtubeDescription={isYouTube ? goal.description ?? undefined : undefined}
               readings={goal.readings}
-              heading={rebuildable ? "Lines" : "Stanzas"}
+              heading={rebuildable && splitBy === "line" ? "Lines" : "Stanzas"}
             />
 
             {rebuildable && (
@@ -141,21 +186,21 @@ export default function SongDetailPage() {
                   {SOURCE_NOTES[goal.lyricsSource ?? ""] ?? ""}
                   {goal.lyricsMatch && <> Matched entry: <span className="font-medium">{goal.lyricsMatch}</span>.</>}
                 </p>
-                {pending === "auto" || pending === "transcribe" ? (
+                {pending && pending !== "delete" && !pending.splitBy ? (
                   <div className="flex flex-wrap items-center gap-2" role="alert">
-                    <span>This replaces every line above and deletes its recording.</span>
+                    <span>This replaces every {splitBy} above and deletes its recording.</span>
                     <button className={dangerButton} disabled={busy} onClick={() => void rebuild(pending)}>
-                      Replace lines
+                      Replace {splitBy}s
                     </button>
                     <button className={smallButton} onClick={() => setPending(null)}>Cancel</button>
                   </div>
                 ) : (
                   <div className="flex flex-wrap gap-2">
-                    <button className={smallButton} disabled={busy} onClick={() => setPending("auto")}>
+                    <button className={smallButton} disabled={busy} onClick={() => setPending({ mode: "auto" })}>
                       <RefreshCw size={14} /> Look the lyrics up again
                     </button>
                     {capabilities?.transcription && goal.lyricsSource !== "whisper" && (
-                      <button className={smallButton} disabled={busy} onClick={() => setPending("transcribe")}>
+                      <button className={smallButton} disabled={busy} onClick={() => setPending({ mode: "transcribe" })}>
                         Wrong lyrics? Transcribe the audio instead
                       </button>
                     )}

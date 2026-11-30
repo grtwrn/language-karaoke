@@ -38,6 +38,8 @@ model Goal {
   lyricsMatch   String?
   // Video length in seconds, reported by the YouTube player in the user's browser.
   durationSeconds Float?
+  // How the lyrics are cut into clips: "line" (one each) or "stanza" (up to four lines).
+  splitBy       String   @default("line")
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)

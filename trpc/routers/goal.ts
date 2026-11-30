@@ -153,13 +153,15 @@ export const goalRouter = router({
       return goal;
     }),
 
-  /** Rebuilds a YouTube song's lines. Existing lines and their recordings are replaced. */
+  /** Rebuilds a YouTube song's clips. Existing clips and their recordings are replaced. */
   reprocess: protectedProcedure
     .input(
       z.object({
         id: z.string(),
         mode: z.enum(["auto", "transcribe"]).default("auto"),
         durationSeconds: videoLength,
+        // Cut the song into single lines or stanzas. Left out: keep the song's current choice.
+        splitBy: z.enum(["line", "stanza"]).optional(),
       }),
     )
     .mutation(async ({ input, ctx }) => {
@@ -176,6 +178,7 @@ export const goalRouter = router({
           status: "PROCESSING",
           statusMessage: "Starting",
           durationSeconds: input.durationSeconds ?? goal.durationSeconds,
+          splitBy: input.splitBy ?? goal.splitBy,
         },
       });
       startProcessing(goal.id, input.mode);
