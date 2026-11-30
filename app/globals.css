@@ -92,3 +92,15 @@
 .animate-slide-up {
   animation: slide-up 0.3s ease-out;
 }
+
+/* Hidden pronunciation keeps its place, so the lyrics do not move when it is
+   revealed. Pointing at a character or word shows its pronunciation. */
+.reading-hidden {
+  visibility: hidden;
+}
+
+@media (hover: hover) {
+  .peekable:hover .reading-hidden {
+    visibility: visible;
+  }
+}

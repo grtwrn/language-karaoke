@@ -51,6 +51,9 @@ const notStarted = (state: number) => state === UNSTARTED || state === CUED;
 
 const SongPlayerContext = createContext<SongPlayer | null>(null);
 
+/** The song's player, or null outside a song page. */
+export const useSongPlayer = () => useContext(SongPlayerContext);
+
 export function SongPlayerProvider({ videoId, children }: { videoId: string | null; children: ReactNode }) {
   const playerRef = useRef<PlayerHandle | null>(null);
   const clipRef = useRef<Clip | null>(null);

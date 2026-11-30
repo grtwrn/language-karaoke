@@ -22,9 +22,10 @@ The song page names the matched database entry so a wrong match is easy to spot,
 
 ## Practicing
 
+- **One at a time.** The song page shows one line with Previous and Next buttons (the left and right arrow keys work too), so practice needs no scrolling. "Show all" brings back the full list.
 - **Line or stanza.** Songs start out cut into single lines. A switch on the song page recuts the song into stanzas, or back. Switching rebuilds the clips, which deletes their recordings.
 - **The example song** (`lib/example.ts`) is an ordinary song owned by an account nobody can sign in to. It is built the first time someone opens the home page, and anyone can read it through the one public API call, `goal.example`.
-- **Pronunciation under the lyrics** (`lib/lyrics/readings.ts`): pinyin with tone marks under each Chinese character, romanization under each Korean word, and romaji under Japanese kana. Japanese kanji get none, because reading them needs a dictionary too large for the server's memory. It can be hidden with one button.
+- **Pronunciation under the lyrics** (`lib/lyrics/readings.ts`): pinyin with tone marks under each Chinese character, romanization under each Korean word, and romaji under Japanese kana. Japanese kanji get none, because reading them needs a dictionary too large for the server's memory. It can be hidden for the whole song or shown again for a single line. While it is hidden, pointing at or tapping a character or word shows its pronunciation.
 - **One video.** Each clip's Play, Pause and Restart buttons drive the song's video at the top of the page and stop at the end of the clip (`components/SongPlayer.tsx`). The video stays visible because YouTube's terms do not allow playing its audio with the player hidden.
 
 ## Stack

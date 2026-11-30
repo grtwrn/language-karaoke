@@ -6,6 +6,7 @@ import { Plus, Trash2, Edit2, Check, X, GripVertical } from "lucide-react";
 import { toast } from "sonner";
 import { ClipControls } from "@/components/SongPlayer";
 import { LyricText, useReadingsToggle } from "@/components/LyricText";
+import { LineStepper, ViewToggle, useLinesView } from "@/components/LineStepper";
 import type { Segment } from "@/lib/lyrics/readings";
 import { AudioRecorder } from "@/components/AudioRecorder";
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
@@ -46,6 +47,9 @@ export function SubtaskManager({ goalId, subtasks, youtubeDescription, readings,
   const [localSubtasks, setLocalSubtasks] = useState(subtasks);
 
   const [showReadings, toggleReadings] = useReadingsToggle();
+  const [view, toggleView] = useLinesView();
+  // One at a time, practice picks up at the first line not yet ticked off.
+  const [current, setCurrent] = useState(() => Math.max(0, subtasks.findIndex((s) => !s.completed)));
 
   // Update localSubtasks if subtasks prop changes
   useEffect(() => {
@@ -58,6 +62,7 @@ export function SubtaskManager({ goalId, subtasks, youtubeDescription, readings,
       setNewTaskTitle("");
       setNewTaskDescription("");
       setIsAddingTask(false);
+      setCurrent(Number.MAX_SAFE_INTEGER); // show the new one, which goes last
       toast.success("Subtask added!");
     },
     onError: (err) => {
@@ -182,6 +187,8 @@ export function SubtaskManager({ goalId, subtasks, youtubeDescription, readings,
   const completedCount = subtasks.filter(task => task.completed).length;
   const totalCount = subtasks.length;
   const completionPercentage = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+  const stepping = view === "one" && localSubtasks.length > 1;
+  const currentIndex = Math.min(current, localSubtasks.length - 1);
 
   const buttonClass = "px-3 py-1.5 text-sm rounded-md transition-colors";
   const primaryButtonClass = `${buttonClass} bg-blue-600 text-white hover:bg-blue-700`;
@@ -203,9 +210,10 @@ export function SubtaskManager({ goalId, subtasks, youtubeDescription, readings,
 
   return (
     <div className="bg-white shadow-md rounded-lg p-6">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <h2 className="text-lg font-semibold text-gray-800">{heading}</h2>
-        <div className="flex items-center gap-3 text-sm text-gray-600">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-gray-600">
+          {localSubtasks.length > 1 && <ViewToggle view={view} onToggle={toggleView} />}
           {readings && (
             <button
               type="button"
@@ -221,6 +229,7 @@ export function SubtaskManager({ goalId, subtasks, youtubeDescription, readings,
           </span>
         </div>
       </div>
+      {readings && !showReadings && <p className="text-sm text-gray-500 mb-4">Pronunciation is hidden. Tap or point at a character or word to peek at it, or press the eye button on a line to show all of it.</p>}
 
       {/* Progress Bar */}
       {totalCount > 0 && (
@@ -234,10 +243,14 @@ export function SubtaskManager({ goalId, subtasks, youtubeDescription, readings,
         </div>
       )}
 
+      {stepping && (
+        <LineStepper index={currentIndex} count={localSubtasks.length} onChange={setCurrent} noun={heading.replace(/s$/, "")} />
+      )}
       <DragDropContext onDragEnd={onDragEnd}>
         <Droppable droppableId="subtasks-droppable">
           {(provided) => (
-            <div className="space-y-2 mb-4" ref={provided.innerRef} {...provided.droppableProps}>
+            // One at a time, the others stay on the page but out of sight, so each keeps its state.
+            <div className={stepping ? "mb-4" : "space-y-2 mb-4"} ref={provided.innerRef} {...provided.droppableProps}>
               {localSubtasks.map((subtask, index) => {
                 // Try to parse stanza info for YouTube
                 let stanza: { text?: string; start?: string; end?: string } = {};
@@ -264,17 +277,18 @@ export function SubtaskManager({ goalId, subtasks, youtubeDescription, readings,
                 };
 
                 return (
-                  <Draggable key={subtask.id} draggableId={subtask.id} index={index}>
+                  <Draggable key={subtask.id} draggableId={subtask.id} index={index} isDragDisabled={stepping}>
                     {(draggableProvided, snapshot) => (
                       <div
                         ref={draggableProvided.innerRef}
                         {...draggableProvided.draggableProps}
                         className={`flex items-start gap-3 p-3 border rounded-lg ${
                           subtask.completed ? "bg-green-50 border-green-200" : "bg-gray-50 border-gray-200"
-                        } ${snapshot.isDragging ? "ring-2 ring-blue-400" : ""}`}
+                        } ${snapshot.isDragging ? "ring-2 ring-blue-400" : ""} ${stepping && index !== currentIndex ? "hidden" : ""}`}
                       >
-                        <div className="flex items-center mt-1 cursor-grab active:cursor-grabbing" {...draggableProvided.dragHandleProps}>
-                          <GripVertical size={16} className="text-gray-400 mr-2" />
+                        {/* Reordering by dragging only makes sense with the whole list on show. */}
+                        <div className={`flex items-center mt-1 ${stepping ? "" : "cursor-grab active:cursor-grabbing"}`} {...draggableProvided.dragHandleProps}>
+                          {!stepping && <GripVertical size={16} className="text-gray-400 mr-2" />}
                           <button
                             onClick={() => toggleSubtask.mutate(subtask.id)}
                             className={`w-5 h-5 rounded border-2 flex items-center justify-center ${
@@ -354,21 +368,30 @@ export function SubtaskManager({ goalId, subtasks, youtubeDescription, readings,
                               <h3 className={`font-medium ${subtask.completed ? "line-through text-gray-500" : "text-gray-800"}`}>
                                 {subtask.title}
                               </h3>
+                              {/* The clip plays in the song's video at the top of the page. */}
                               {isYtStanza ? (
                                 <div className="mt-3">
-                                  <LyricText text={stanza.text ?? ""} lines={showReadings ? readings?.[subtask.id] : null} done={subtask.completed} />
+                                  <LyricText
+                                    text={stanza.text ?? ""}
+                                    lines={readings?.[subtask.id]}
+                                    show={showReadings}
+                                    done={subtask.completed}
+                                    controls={
+                                      stanza.start && stanza.end ? (
+                                        <ClipControls id={subtask.id} start={parseTime(stanza.start)} end={parseTime(stanza.end)} />
+                                      ) : undefined
+                                    }
+                                  />
                                 </div>
                               ) : (
                                 stanza.text && (
                                   <div className="mt-3">
-                                    <LyricText text={stanza.text} lines={showReadings ? readings?.[subtask.id] : null} done={subtask.completed} />
+                                    <LyricText text={stanza.text} lines={readings?.[subtask.id]} show={showReadings} done={subtask.completed} />
                                   </div>
                                 )
                               )}
-                              {/* The clip plays in the song's video at the top of the page. */}
                               {isYtStanza && stanza.start && stanza.end && (
-                                <div className="mt-4 space-y-2">
-                                  <ClipControls id={subtask.id} start={parseTime(stanza.start)} end={parseTime(stanza.end)} />
+                                <div className="mt-2">
                                   <AudioRecorder subtaskId={subtask.id} />
                                 </div>
                               )}

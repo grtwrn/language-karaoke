@@ -2,13 +2,17 @@
 
 // The example song, for anyone: the video, and every line with its
 // pronunciation and its own play buttons. Nothing here can be changed or saved.
+import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { trpc } from "@/trpc/client";
 import { SongPlayerProvider, SongVideo, ClipControls } from "@/components/SongPlayer";
 import { LyricText, useReadingsToggle } from "@/components/LyricText";
+import { LineStepper, ViewToggle, useLinesView } from "@/components/LineStepper";
 
 export function ExampleSong() {
   const [showReadings, toggleReadings] = useReadingsToggle();
+  const [view, toggleView] = useLinesView();
+  const [current, setCurrent] = useState(0);
   const { data: song, isLoading, error } = trpc.goal.example.useQuery(undefined, {
     // The example is built the first time anyone opens it; wait for it.
     refetchInterval: (query) => (query.state.data?.status === "PROCESSING" ? 2000 : false),
@@ -20,6 +24,8 @@ export function ExampleSong() {
   }
 
   const hasReadings = song.lines.some((line) => line.reading);
+  const stepping = view === "one" && song.lines.length > 1;
+  const currentIndex = Math.min(current, song.lines.length - 1);
 
   return (
     <SongPlayerProvider videoId={song.videoId}>
@@ -33,24 +39,37 @@ export function ExampleSong() {
           </p>
         ) : (
           <div className="bg-white shadow-md rounded-lg p-6">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <h3 className="text-lg font-semibold text-gray-800">Lines</h3>
-              {hasReadings && (
-                <button
-                  type="button"
-                  onClick={toggleReadings}
-                  aria-pressed={showReadings}
-                  className="px-2 py-1 text-sm rounded border text-gray-600 hover:bg-gray-50"
-                >
-                  {showReadings ? "Hide pronunciation" : "Show pronunciation"}
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {song.lines.length > 1 && <ViewToggle view={view} onToggle={toggleView} />}
+                {hasReadings && (
+                  <button
+                    type="button"
+                    onClick={toggleReadings}
+                    aria-pressed={showReadings}
+                    className="px-2 py-1 text-sm rounded border text-gray-600 hover:bg-gray-50"
+                  >
+                    {showReadings ? "Hide pronunciation" : "Show pronunciation"}
+                  </button>
+                )}
+              </div>
             </div>
-            <ol className="space-y-2">
-              {song.lines.map((line) => (
-                <li key={line.id} className="p-4 border rounded-lg bg-gray-50 border-gray-200 space-y-4">
-                  <LyricText text={line.text} lines={showReadings ? line.reading : null} />
-                  {line.end > line.start && <ClipControls id={line.id} start={line.start} end={line.end} />}
+            {hasReadings && !showReadings && <p className="text-sm text-gray-500 mb-4">Pronunciation is hidden. Tap or point at a character or word to peek at it, or press the eye button on a line to show all of it.</p>}
+            {stepping && <LineStepper index={currentIndex} count={song.lines.length} onChange={setCurrent} noun="Line" />}
+            {/* One at a time, the other lines stay on the page but out of sight, so each keeps its state. */}
+            <ol className={stepping ? "" : "space-y-2"}>
+              {song.lines.map((line, i) => (
+                <li
+                  key={line.id}
+                  className={`p-4 border rounded-lg bg-gray-50 border-gray-200 ${stepping && i !== currentIndex ? "hidden" : ""}`}
+                >
+                  <LyricText
+                    text={line.text}
+                    lines={line.reading}
+                    show={showReadings}
+                    controls={line.end > line.start ? <ClipControls id={line.id} start={line.start} end={line.end} /> : undefined}
+                  />
                 </li>
               ))}
             </ol>
